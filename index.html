@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TaskFlow — Check your daily tasks &amp; stay focused</title>
+  <link rel="prefetch" href="dashboard.html">
+  <link rel="prefetch" href="style.css">
+  <link rel="prefetch" href="script.js">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('taskflow-theme');
+        document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
   <style>
     /* ===== Theme Tokens ===== */
     :root {
@@ -11,7 +22,7 @@
       --bg-glow-1: rgba(168, 85, 247, 0.14);
       --bg-glow-2: rgba(236, 72, 153, 0.12);
       --surface: #ffffff;
-      --surface-nav: rgba(255, 255, 255, 0.82);
+      --surface-nav: rgba(255, 255, 255, 0.96);
       --text: #1f1630;
       --text-muted: #6b5f7d;
       --border: #ede4f7;
@@ -56,6 +67,11 @@
       padding: 0;
     }
 
+    .no-transition,
+    .no-transition * {
+      transition: none !important;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       min-height: 100vh;
@@ -65,7 +81,6 @@
         radial-gradient(circle at 88% 18%, var(--bg-glow-2), transparent 40%);
       color: var(--text);
       line-height: 1.6;
-      transition: background-color 0.25s ease, color 0.25s ease;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -87,10 +102,7 @@
       top: 0;
       z-index: 10;
       background-color: var(--surface-nav);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
     .nav-inner {
@@ -461,22 +473,30 @@
     const themeIcon = document.getElementById('theme-icon');
     const themeLabel = document.getElementById('theme-label');
 
-    function applyTheme(theme) {
+    function applyTheme(theme, instant) {
+      if (instant) {
+        root.classList.add('no-transition');
+      }
       const isDark = theme === 'dark';
       root.setAttribute('data-theme', theme);
       toggleBtn.setAttribute('aria-pressed', String(isDark));
       toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
       themeIcon.textContent = isDark ? '☀️' : '🌙';
       themeLabel.textContent = isDark ? 'Light' : 'Dark';
+      if (instant) {
+        requestAnimationFrame(() => root.classList.remove('no-transition'));
+      }
     }
 
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+    const initialTheme = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    applyTheme(initialTheme, false);
 
     toggleBtn.addEventListener('click', () => {
       const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      localStorage.setItem(THEME_KEY, nextTheme);
-      applyTheme(nextTheme);
+      try {
+        localStorage.setItem(THEME_KEY, nextTheme);
+      } catch (e) {}
+      applyTheme(nextTheme, true);
     });
   </script>
 </body>

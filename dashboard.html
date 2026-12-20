@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TaskFlow — Task Management Dashboard</title>
+  <link rel="prefetch" href="index.html">
   <link rel="stylesheet" href="style.css">
   <script>
     (function () {
@@ -324,24 +325,30 @@
       const themeIcon = document.getElementById('theme-icon');
       const themeLabel = document.getElementById('theme-label');
 
-      function applyTheme(theme) {
+      function applyTheme(theme, instant) {
+        if (instant) {
+          root.classList.add('no-transition');
+        }
         const isDark = theme === 'dark';
         root.setAttribute('data-theme', theme);
         toggleBtn.setAttribute('aria-pressed', String(isDark));
         toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
         themeIcon.textContent = isDark ? '☀️' : '🌙';
         themeLabel.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+        if (instant) {
+          requestAnimationFrame(() => root.classList.remove('no-transition'));
+        }
       }
 
       const initialTheme = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-      applyTheme(initialTheme);
+      applyTheme(initialTheme, false);
 
       toggleBtn.addEventListener('click', () => {
         const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         try {
           localStorage.setItem(THEME_KEY, nextTheme);
         } catch (e) {}
-        applyTheme(nextTheme);
+        applyTheme(nextTheme, true);
       });
     })();
   </script>

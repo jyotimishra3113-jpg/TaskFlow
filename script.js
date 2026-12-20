@@ -210,11 +210,13 @@ function renderTaskList() {
     return;
   }
 
+  const fragment = document.createDocumentFragment();
   let focusInput = null;
 
   filtered.forEach((task) => {
     const li = document.createElement('li');
     li.className = 'task-item';
+    li.dataset.id = String(task.id);
     if (task.done) li.classList.add('completed');
 
     if (editingTaskId === task.id) {
@@ -227,7 +229,7 @@ function renderTaskList() {
       checkbox.className = 'task-checkbox';
       checkbox.checked = task.done;
       checkbox.setAttribute('aria-label', `Mark "${task.title}" as ${task.done ? 'incomplete' : 'done'}`);
-      checkbox.addEventListener('change', () => toggleTask(task.id));
+      checkbox.addEventListener('change', () => toggleTask(task.id, li, checkbox));
 
       const content = document.createElement('div');
       content.className = 'task-content';
@@ -273,11 +275,13 @@ function renderTaskList() {
       li.append(checkbox, content, badge, actions);
     }
 
-    taskList.appendChild(li);
+    fragment.appendChild(li);
   });
 
+  taskList.appendChild(fragment);
+
   if (focusInput) {
-    focusInput.focus();
+    focusInput.focus({ preventScroll: true });
     focusInput.select();
   }
 }
@@ -314,12 +318,29 @@ taskForm.addEventListener('submit', (event) => {
   renderTasks();
 });
 
-function toggleTask(id) {
-  tasks = tasks.map((task) =>
-    task.id === id ? { ...task, done: !task.done } : task
-  );
+function toggleTask(id, listItem, checkbox) {
+  let updatedTask = null;
+  tasks = tasks.map((task) => {
+    if (task.id === id) {
+      updatedTask = { ...task, done: !task.done };
+      return updatedTask;
+    }
+    return task;
+  });
   saveTasks();
-  renderTasks();
+
+  // In-place update when viewing "All" avoids rebuilding the whole list
+  if (currentFilter === 'all' && listItem && checkbox && updatedTask) {
+    listItem.classList.toggle('completed', updatedTask.done);
+    checkbox.checked = updatedTask.done;
+    checkbox.setAttribute(
+      'aria-label',
+      `Mark "${updatedTask.title}" as ${updatedTask.done ? 'incomplete' : 'done'}`
+    );
+    updateStats();
+  } else {
+    renderTasks();
+  }
 }
 
 function updateTask(id, title, subject, priority) {
@@ -340,9 +361,10 @@ function deleteTask(id) {
   renderTasks();
 }
 
-// ===== Pomodoro Timer =====
+// ===== Pomodoro Timer (drift-free timestamp countdown) =====
 const FOCUS_DURATION = 25 * 60; // 25 minutes in seconds
 let timeLeft = FOCUS_DURATION;
+let endTime = null;
 let timerId = null;
 
 function updateTimerDisplay() {
@@ -351,36 +373,46 @@ function updateTimerDisplay() {
   timerDisplay.textContent = `${minutes}:${seconds}`;
 }
 
+function tickTimer() {
+  const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+  if (remaining !== timeLeft) {
+    timeLeft = remaining;
+    updateTimerDisplay();
+  }
+
+  if (remaining <= 0) {
+    clearInterval(timerId);
+    timerId = null;
+    endTime = null;
+    alert('Focus session complete! Take a 5-minute break.');
+  }
+}
+
 function startTimer() {
   if (timerId !== null) return;
 
-  if (timeLeft === 0) {
+  if (timeLeft <= 0) {
     timeLeft = FOCUS_DURATION;
     updateTimerDisplay();
   }
 
-  timerId = setInterval(() => {
-    timeLeft -= 1;
-    updateTimerDisplay();
-
-    if (timeLeft <= 0) {
-      clearInterval(timerId);
-      timerId = null;
-      timeLeft = 0;
-      updateTimerDisplay();
-      alert('Focus session complete! Take a 5-minute break.');
-    }
-  }, 1000);
+  endTime = Date.now() + timeLeft * 1000;
+  timerId = setInterval(tickTimer, 250);
 }
 
 function pauseTimer() {
+  if (timerId === null) return;
+  timeLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
   clearInterval(timerId);
   timerId = null;
+  endTime = null;
+  updateTimerDisplay();
 }
 
 function resetTimer() {
   clearInterval(timerId);
   timerId = null;
+  endTime = null;
   timeLeft = FOCUS_DURATION;
   updateTimerDisplay();
 }
