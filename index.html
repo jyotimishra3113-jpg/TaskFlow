@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — Check your daily tasks &amp; stay focused</title>
+  <style>
+    /* ===== Theme Tokens ===== */
+    :root {
+      --bg: #faf5ff;
+      --bg-glow-1: rgba(168, 85, 247, 0.14);
+      --bg-glow-2: rgba(236, 72, 153, 0.12);
+      --surface: #ffffff;
+      --surface-nav: rgba(255, 255, 255, 0.82);
+      --text: #1f1630;
+      --text-muted: #6b5f7d;
+      --border: #ede4f7;
+      --border-hover: #d8b4fe;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --gradient: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+      --icon-bg-purple: #f3e8ff;
+      --icon-bg-pink: #fce7f3;
+      --icon-bg-blend: linear-gradient(135deg, #f3e8ff 0%, #fce7f3 100%);
+      --shadow-card: 0 10px 30px -15px rgba(107, 33, 168, 0.14);
+      --shadow-btn: 0 10px 24px -10px rgba(168, 85, 247, 0.55);
+      --toggle-bg: #f3e8ff;
+      --toggle-hover: #e9d5ff;
+    }
+
+    [data-theme="dark"] {
+      --bg: #130d1f;
+      --bg-glow-1: rgba(168, 85, 247, 0.2);
+      --bg-glow-2: rgba(236, 72, 153, 0.16);
+      --surface: #1d142d;
+      --surface-nav: rgba(29, 20, 45, 0.8);
+      --text: #f5effb;
+      --text-muted: #b8a8cf;
+      --border: #32244a;
+      --border-hover: #a855f7;
+      --icon-bg-purple: rgba(168, 85, 247, 0.18);
+      --icon-bg-pink: rgba(236, 72, 153, 0.18);
+      --icon-bg-blend: linear-gradient(135deg, rgba(168, 85, 247, 0.22) 0%, rgba(236, 72, 153, 0.22) 100%);
+      --shadow-card: 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+      --shadow-btn: 0 10px 28px -10px rgba(236, 72, 153, 0.45);
+      --toggle-bg: #2a1d40;
+      --toggle-hover: #372654;
+    }
+
+    /* ===== Reset & Base ===== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--bg-glow-1), transparent 42%),
+        radial-gradient(circle at 88% 18%, var(--bg-glow-2), transparent 40%);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== Navbar ===== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: var(--surface-nav);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 68px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .logo-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--gradient);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .theme-toggle {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--toggle-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--toggle-hover);
+      border-color: var(--border-hover);
+    }
+
+    .theme-toggle:focus-visible,
+    .btn-nav:focus-visible,
+    .btn-hero:focus-visible {
+      outline: 2px solid var(--purple);
+      outline-offset: 2px;
+    }
+
+    .btn-nav {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--gradient);
+      box-shadow: 0 6px 16px -8px rgba(168, 85, 247, 0.55);
+      white-space: nowrap;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn-nav:hover {
+      transform: translateY(-1px);
+      opacity: 0.94;
+    }
+
+    /* ===== Hero ===== */
+    .hero {
+      text-align: center;
+      padding: 96px 0 68px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      margin-bottom: 24px;
+      border-radius: 9999px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .hero-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gradient);
+    }
+
+    .hero-title {
+      max-width: 700px;
+      margin: 0 auto 18px;
+      font-size: clamp(2.25rem, 5.5vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .hero-title .accent {
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      max-width: 540px;
+      margin: 0 auto 36px;
+      font-size: 1.125rem;
+      color: var(--text-muted);
+    }
+
+    .btn-hero {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 30px;
+      border-radius: 9999px;
+      background: var(--gradient);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-hero:hover {
+      transform: translateY(-2px);
+      opacity: 0.95;
+      box-shadow: 0 14px 28px -10px rgba(236, 72, 153, 0.52);
+    }
+
+    .btn-hero:active {
+      transform: translateY(0);
+    }
+
+    /* ===== Feature Cards ===== */
+    .features {
+      padding: 12px 0 88px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .feature-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.25s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+    }
+
+    .feature-icon.purple {
+      background-color: var(--icon-bg-purple);
+      color: var(--purple);
+    }
+
+    .feature-icon.pink {
+      background-color: var(--icon-bg-pink);
+      color: var(--pink);
+    }
+
+    .feature-icon.blend {
+      background: var(--icon-bg-blend);
+      color: #c026d3;
+    }
+
+    .feature-card h2 {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .feature-card p {
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* ===== Footer ===== */
+    .footer {
+      text-align: center;
+      padding: 24px 0 36px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 820px) {
+      .features-grid {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+
+      .hero {
+        padding: 68px 0 48px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .theme-label {
+        display: none;
+      }
+
+      .theme-toggle {
+        padding: 8px 10px;
+      }
+
+      .btn-nav {
+        padding: 8px 14px;
+      }
+
+      .hero-subtitle {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="logo" aria-label="TaskFlow home">
+        <span class="logo-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.5 9.5 17 19 7" />
+          </svg>
+        </span>
+        <span>TaskFlow</span>
+      </a>
+
+      <nav class="nav-actions" aria-label="Primary">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+        >
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+          <span id="theme-label" class="theme-label">Dark</span>
+        </button>
+        <a href="dashboard.html" class="btn-nav">Get Started</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-badge">
+          <span class="hero-dot" aria-hidden="true"></span>
+          <span>Calm, distraction-free task management</span>
+        </div>
+
+        <h1 class="hero-title">
+          Check your daily tasks &amp; <span class="accent">stay focused</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          A soft, minimal workspace to organize tasks and power through focused sessions.
+        </p>
+
+        <a href="dashboard.html" class="btn-hero">Open Dashboard &rarr;</a>
+      </div>
+    </section>
+
+    <section class="features" aria-label="Features">
+      <div class="container features-grid">
+        <article class="feature-card">
+          <div class="feature-icon purple" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="4" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <h2>Daily Task Tracker</h2>
+          <p>Capture tasks with optional categories and priorities, saved automatically in your browser.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon pink" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 1.5" />
+              <path d="M9 3h6" />
+            </svg>
+          </div>
+          <h2>Focus Pomodoro Timer</h2>
+          <p>Work in calm 25-minute intervals with one-click Start, Pause, and Reset controls.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon blend" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 19V11" />
+              <path d="M12 19V5" />
+              <path d="M19 19v-8" />
+            </svg>
+          </div>
+          <h2>Progress Overview</h2>
+          <p>Keep momentum visible with a clean completed-to-total counter right in the header.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      TaskFlow &mdash; built for calm, consistent focus.
+    </div>
+  </footer>
+
+  <script>
+    const THEME_KEY = 'taskflow-theme';
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const themeLabel = document.getElementById('theme-label');
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      root.setAttribute('data-theme', theme);
+      toggleBtn.setAttribute('aria-pressed', String(isDark));
+      toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeLabel.textContent = isDark ? 'Light' : 'Dark';
+    }
+
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+
+    toggleBtn.addEventListener('click', () => {
+      const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, nextTheme);
+      applyTheme(nextTheme);
+    });
+  </script>
+</body>
+</html>
